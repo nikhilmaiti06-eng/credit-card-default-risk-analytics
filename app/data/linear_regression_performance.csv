@@ -1,0 +1,2 @@
+"model","r2_train","adj_r2","rmse_test_log","mae_test_log","n_train"
+"OLS: log(avg outstanding balance)",0.157613966935279,0.157212620499973,1.50181974872804,1.21530927701227,21000

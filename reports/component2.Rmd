@@ -1,0 +1,96 @@
+---
+title: "Credit Risk Analytics Dashboard: Models, Results and Dashboard Design"
+author: "\\large RITAM KUMAR MAITY"
+output:
+  pdf_document:
+    toc: false
+    latex_engine: xelatex
+header-includes:
+  - \usepackage{float}
+  - \usepackage{titling}
+  - \setlength{\droptitle}{-3em}
+geometry: margin=0.75in
+fontsize: 10pt
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE, fig.align = "center", fig.pos = "H", out.width = "100%")
+fig <- function(f) file.path("..", "figures", f)
+img <- function(f) file.path("..", "images", f)
+```
+
+# Introduction
+
+Component 1 showed that repayment behaviour, not demographics, carries the signal for default. Component 2 builds the models and an interactive **R Shiny dashboard** that lets a user explore the portfolio, compare models, test approval policies and score a hypothetical applicant. Every number below comes from a **70/30 train-test split** (21,000 training and 9,000 hold-out customers, fixed seed).
+
+# Regression Models
+
+**Linear regression (exposure).** Expected loss needs the amount at risk, so I modelled the log of the average outstanding balance on credit limit, age, sex, education, marital status, last repayment status and number of late months. R-squared is 0.16. Credit limit is the dominant driver: doubling the limit raises the expected balance by about 27%.
+
+**Logistic regression (probability of default).** The scorecard uses limit, demographics, the last month's status as categories, delay counts for months 2 to 6, utilisation, payment ratios and bill trend. McFadden R-squared is **0.18** and hold-out **AUC is 0.767**. The odds ratios are readable: a customer two months late has about **10.8 times** the odds of default of a revolving customer, one month late 2.8 times, and each doubling of the credit limit lowers the odds by about 15%. A higher payment ratio is protective (OR 0.61). The calibration plot shows predicted PD tracking observed default across deciles.
+
+```{r f1, fig.cap="Odds ratios with 95 percent intervals from the logistic regression.", out.width="75%"}
+knitr::include_graphics(fig("09_logistic_odds_ratios.png"))
+```
+
+# Machine Learning Benchmark
+
+```{r tab}
+m <- read.csv(file.path("..", "outputs", "model_comparison.csv"))
+names(m) <- c("Model", "AUC", "Gini", "KS", "Brier", "Log loss")
+knitr::kable(m, booktabs = TRUE, caption = "Hold-out performance (9,000 customers).")
+```
+
+Gradient boosting is best (AUC 0.786) and random forest second, but the explainable logistic scorecard is within **two AUC points** of the best model. For regulated lending this is a strong argument for keeping a scorecard, with the ML model as a challenger. Random forest importance agrees with the regression: last month's repayment status, utilisation and recent bills lead.
+
+```{r f2, fig.cap="ROC curves on the hold-out set and default rate by risk decile.", out.width="49%", fig.show="hold"}
+knitr::include_graphics(c(fig("11_roc_curves.png"), fig("12_decile_lift.png")))
+```
+
+The riskiest decile defaults at **69.6%** (3.2 times the average) and the top three deciles capture 63% of all defaults. Predicted PD matches realised default in every decile.
+
+# Decisioning and Expected Loss
+
+A lender should pick its cut-off by cost, not accuracy. A missed default loses LGD times the outstanding balance, and a wrongly declined good customer loses the margin on that balance. With assumed LGD of 60% and margin of 10%, total cost is minimised at a **12% PD cut-off**: 41% of applicants are approved, and the default rate among approved customers falls from 21.8% to **7.2%**. Customers are then assigned **risk grades A to E** by PD, and expected loss (PD x LGD x balance) is compared with realised loss for each grade. Realised default rises from 4.7% in grade A to 63.1% in grade E, and expected loss is close to realised loss in the large grades.
+
+```{r f3, fig.cap="Cost by decline cut-off and risk grades.", out.width="49%", fig.show="hold"}
+knitr::include_graphics(c(fig("14_cost_curve.png"), fig("15_risk_grades.png")))
+```
+
+# The Dashboard
+
+The app has seven tabs and a lightweight design: it reads precomputed result files, so it starts quickly and needs only `shiny`, `bslib`, `plotly`, `DT` and `dplyr`.
+
+* **Portfolio:** KPI cards and four charts, filtered by education, marital status, sex, age and credit limit.
+* **Behaviour:** repayment-status heatmap over six months and information value.
+* **Regression:** interactive odds-ratio forest plot, calibration and the exposure model.
+* **Machine learning:** model comparison table, ROC curves, deciles and feature importance.
+* **Decisioning:** sliders for LGD, margin and cut-off update approval rate, approved default rate, total cost and expected loss live.
+* **Applicant scorer:** enter a customer profile to get a PD, a risk grade, a recommended action and the factors driving the score.
+* **Data:** searchable table with PD and grade for every customer, with CSV download.
+
+```{r s1, fig.cap="Portfolio tab.", out.width="95%"}
+knitr::include_graphics(img("1_portfolio.png"))
+```
+
+```{r s2, fig.cap="Decisioning tab: policy sliders and cost curve.", out.width="95%"}
+knitr::include_graphics(img("5_decisioning.png"))
+```
+
+```{r s3, fig.cap="Applicant scorer.", out.width="80%"}
+knitr::include_graphics(img("6_applicant_scorer.png"))
+```
+
+# Limitations
+
+* The data comes from one issuer, one country and a six-month window, with a single-month default target.
+* LGD and margin are assumptions exposed as sliders, not observed values, and the dashboard PDs for the portfolio view are from the training-fitted logistic model.
+* Sex, age and marital status are used for analysis only and would be excluded from a production credit model under fair-lending rules.
+
+# How to Run
+
+Code and data: <https://github.com/nikhilmaiti06-eng/credit-card-default-risk-analytics>. Run locally with `shiny::runApp("app")` after installing the packages listed in the README.
+
+# Conclusion
+
+Repayment behaviour is the driver of default; a transparent logistic scorecard reaches AUC 0.77 and boosting adds only two points. Combining PD with exposure, LGD and margin turns predictions into an approval policy and risk grades, and the dashboard makes the whole chain explorable.

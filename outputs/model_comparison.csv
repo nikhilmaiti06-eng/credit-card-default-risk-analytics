@@ -1,0 +1,5 @@
+"model","auc","gini","ks","brier","logloss"
+"Logistic regression",0.7667,0.5334,0.4053,0.1358,0.435
+"Lasso logistic",0.7631,0.5262,0.3986,0.1391,0.4452
+"Random forest",0.7793,0.5587,0.416,0.134,0.4273
+"Gradient boosting",0.7859,0.5718,0.4229,0.1325,0.4229
