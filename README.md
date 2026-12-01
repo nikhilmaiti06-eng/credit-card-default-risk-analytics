@@ -74,7 +74,7 @@ source("R/04_export_app_data.R")
 
 ## Data
 
-UCI Default of Credit Card Clients (Yeh and Lien, 2009): 30,000 Taiwanese card holders, April to September 2005, with credit limit, demographics, six months of repayment status, bills and payments, and whether the customer defaulted the next month. File: `data/UCI_Credit_Card.csv`.
+UCI Default of Credit Card Clients (Yeh and Lien, 2009): 30,000 Taiwanese card holders, April to September 2005, with credit limit, demographics, six months of repayment status, bills and payments, and whether the customer defaulted the next month. File: `data/UCI_Credit_Card.csv`. Original source: Default of Credit Card Clients Dataset on Kaggle (UCI Machine Learning Repository): https://www.kaggle.com/datasets/uciml/default-of-credit-card-clients-dataset . A copy is kept in this repository so the code and dashboard run without a download.
 
 ## Limitations
 
